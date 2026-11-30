@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check, ClipboardCheck } from 'lucide-react';
-import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, reg, absentOn, presenceOf, isPast, POSTES } from '../lib/store.js';
+import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check, ClipboardCheck, UserCheck } from 'lucide-react';
+import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, reg, absentOn, presenceOf, isPast, supervisionOf, needsSupervision, POSTES } from '../lib/store.js';
 import { addDays, fmt, longDate, weekTitle, hm, today0, dtime, weekStart } from '../lib/dates.js';
 import { season, feastsOn, upcoming, COLORS } from '../lib/liturgy.js';
 import { exportPdf, shareWhatsapp } from '../lib/share.js';
@@ -146,8 +146,48 @@ function presenceSummary(s) {
   return { text: [p && `${p} présent${p > 1 ? 's' : ''}`, a && `${a} absent${a > 1 ? 's' : ''}`, u && `${u} à pointer`].filter(Boolean).join(', '), done: u === 0 };
 }
 
+// ——— Choix des responsables qui supervisent une messe
+function SupSheet({ target, onClose }) {
+  const st = useStore();
+  const toast = useToast();
+  const [sel, setSel] = useState([]);
+  const [nn, setNn] = useState('');
+  useEffect(() => { setSel(target ? supervisionOf(target.key) : []); setNn(''); }, [target?.key]);
+  const toggle = (n) => setSel((x) => (x.includes(n) ? x.filter((y) => y !== n) : [...x, n]));
+  function addResp(e) {
+    e.preventDefault();
+    const n = nn.trim().replace(/\s+/g, ' ');
+    if (!n) return;
+    reg.addResp(n); setSel((x) => (x.includes(n) ? x : [...x, n])); setNn('');
+  }
+  const save = () => { reg.setSupervision(target.key, sel); toast(sel.length ? `Supervision : ${sel.join(', ')}` : 'Supervision retirée'); onClose(); };
+  return (
+    <Sheet open={!!target} onClose={onClose} labelId="sup-title" title="Supervision" subtitle={target ? `${target.when}, ${target.massLabel}` : ''}>
+      {target && (
+        <div className="stack g16">
+          {st.P.resp.length === 0
+            ? <p className="ink2 small">Aucun responsable dans la liste. Ajoutez le premier ci-dessous.</p>
+            : (
+              <div className="row g8 wrapflex" role="group" aria-label="Responsables qui supervisent">
+                {st.P.resp.map((n) => {
+                  const on = sel.includes(n);
+                  return <button key={n} type="button" className="btn" aria-pressed={on} onClick={() => toggle(n)} style={{ background: on ? 'var(--ink)' : 'var(--card)', color: on ? '#fff' : 'var(--ink)', borderColor: on ? 'var(--ink)' : 'var(--line-2)' }}>{on && <Check size={16} strokeWidth={2} />}{n}</button>;
+                })}
+              </div>
+            )}
+          <form className="row g8" onSubmit={addResp}>
+            <label className="grow"><span className="sr">Nom d’un nouveau responsable</span><input className="input" value={nn} onChange={(e) => setNn(e.target.value)} placeholder="Ajouter un responsable" /></label>
+            <button className="btn btn-line">Ajouter</button>
+          </form>
+          <button className="btn btn-brand" onClick={save}>{sel.length ? `Confier la supervision (${sel.length})` : 'Aucune supervision pour cette messe'}</button>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 // ——— Une messe
-function Mass({ s, day, onPick }) {
+function Mass({ s, day, onPick, onSup, feast }) {
   const toast = useToast();
   const [editPlaces, setEditPlaces] = useState(false);
   const [editLabel, setEditLabel] = useState(false);
@@ -172,6 +212,13 @@ function Mass({ s, day, onPick }) {
             ) : <span style={{ fontWeight: 600 }}>{s.label}</span>}
           </div>
           {s.sp && <span className="tiny muted">Messe spéciale</span>}
+          {(() => {
+            const sup = supervisionOf(s.key), need = needsSupervision(s, day, feast);
+            const open = () => onSup({ key: s.key, when, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}` });
+            if (sup.length) return <button className="row g4 small" onClick={open} style={{ marginTop: 4, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textAlign: 'left' }} aria-label={`Supervision : ${sup.join(', ')}. Modifier`}><UserCheck size={14} strokeWidth={1.75} style={{ flex: 'none' }} />Supervision : <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{sup.join(', ')}</b></button>;
+            if (need) return <button className="row g4 small" onClick={open} style={{ marginTop: 4, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--brand)', fontWeight: 500 }}><UserCheck size={14} strokeWidth={1.75} />Désigner la supervision</button>;
+            return null;
+          })()}
         </div>
         <span className="small num" style={{ color: f.of ? (f.n >= f.of ? 'var(--ok)' : 'var(--ink-2)') : f.n ? 'var(--ok)' : 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap', paddingTop: 2 }}>
           {f.of ? `${f.n} sur ${f.of}` : f.n ? `${f.n} servant${f.n > 1 ? 's' : ''}` : 'Personne'}
@@ -283,6 +330,7 @@ export default function Week({ ws, setWs }) {
   const toast = useToast();
   const [pick, setPick] = useState(null);
   const [addDay, setAddDay] = useState(null);
+  const [supFor, setSupFor] = useState(null);
   const [busy, setBusy] = useState(false);
   const t0 = today0();
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
@@ -336,7 +384,7 @@ export default function Week({ ws, setWs }) {
               </div>
               <button className="btn btn-ghost" style={{ alignSelf: 'center' }} onClick={() => setAddDay(d)} aria-label={`Ajouter une messe le ${longDate(d)}`}><Plus size={18} strokeWidth={1.75} /><span className="small">Messe</span></button>
             </div>
-            {sv.length ? <div className="stack g8">{sv.map((s) => <Mass key={s.key} s={s} day={d} onPick={setPick} />)}</div>
+            {sv.length ? <div className="stack g8">{sv.map((s) => <Mass key={s.key} s={s} day={d} onPick={setPick} onSup={setSupFor} feast={feastsOn(d, st.S.fixed).length > 0} />)}</div>
               : <p className="small muted" style={{ paddingLeft: 16 }}>Aucune messe ce jour.</p>}
           </section>
         );
@@ -344,6 +392,7 @@ export default function Week({ ws, setWs }) {
 
       <Picker target={pick} onClose={() => setPick(null)} />
       <AddSpecial day={addDay} onClose={() => setAddDay(null)} />
+      <SupSheet target={supFor} onClose={() => setSupFor(null)} />
     </div>
   );
 }

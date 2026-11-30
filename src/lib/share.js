@@ -1,5 +1,5 @@
 import { addDays, hm, longDate, weekTitle } from './dates.js';
-import { services, assigned, allAssigned, POSTES } from './store.js';
+import { services, assigned, allAssigned, supervisionOf, POSTES } from './store.js';
 import { season } from './liturgy.js';
 
 const PARISH = 'Paroisse Saint Marc des Toits-Rouges';
@@ -29,7 +29,7 @@ export async function exportPdf(from, to, title, filename) {
     if (!sv.length) continue;
     const head = `${longDate(d)}\n${season(d).label}`;
     sv.forEach((s, j) => {
-      const row = [hm(s.time), s.label, ...(s.pos
+      const row = [hm(s.time), s.label, supervisionOf(s.key).join('\n') || '—', ...(s.pos
         ? POSTES.map((p) => assigned(s.key, p[0]).join('\n') || '—')
         : [{ content: allAssigned(s.key).join(', ') || '—', colSpan: POSTES.length }])];
       if (j === 0) row.unshift({ content: head, rowSpan: sv.length, styles: { fontStyle: 'bold', valign: 'middle' } });
@@ -39,12 +39,12 @@ export async function exportPdf(from, to, title, filename) {
   if (!body.length) throw new Error('Aucune messe à exporter sur cette période.');
   autoTable(doc, {
     startY: 34,
-    head: [['Jour', 'Heure', 'Messe', ...POSTES.map((p) => p[1])]],
+    head: [['Jour', 'Heure', 'Messe', 'Supervision', ...POSTES.map((p) => p[1])]],
     body,
     styles: { fontSize: 8, cellPadding: 1.6, lineColor: [225, 219, 210], lineWidth: 0.1, textColor: [31, 27, 22] },
     headStyles: { fillColor: [122, 62, 18], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [250, 249, 247] },
-    columnStyles: { 0: { cellWidth: 34 }, 1: { cellWidth: 14 }, 2: { cellWidth: 34 } },
+    columnStyles: { 0: { cellWidth: 32 }, 1: { cellWidth: 13 }, 2: { cellWidth: 30 }, 3: { cellWidth: 28 } },
   });
   doc.save(filename);
 }
@@ -81,6 +81,8 @@ export function whatsappText(ws) {
     t += `\n*${longDate(d)}*\n`;
     sv.forEach((s) => {
       t += `• ${hm(s.time)}, ${s.label}\n`;
+      const sup = supervisionOf(s.key);
+      if (sup.length) t += `   Supervision : ${sup.join(', ')}\n`;
       if (s.pos) POSTES.forEach((p) => { const a = assigned(s.key, p[0]); if (a.length) t += `   ${p[1]} : ${a.join(', ')}\n`; });
       else t += `   ${allAssigned(s.key).join(', ') || '—'}\n`;
     });

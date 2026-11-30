@@ -78,5 +78,18 @@ export function demoState() {
     { id: 'a1', servant: 'Kassi Junior', from: fmt(addDays(ws, 2)), to: fmt(addDays(ws, 9)), reason: 'Examens' },
     { id: 'a2', servant: 'Koné Daniel', from: fmt(addDays(ws, 14)), to: fmt(addDays(ws, 20)), reason: 'Voyage en famille' },
   ];
-  return { S, P: { pres, abs } };
+  // Supervision : pas les matins de semaine ; un responsable, deux à la grand-messe du dimanche.
+  const resp = ['Akissi Marthe', 'N’Goran Paulin', 'Tia Bernadette'];
+  const sup = {};
+  let turn = 0;
+  for (const key of Object.keys(S.assign)) {
+    const [k, id] = key.split('|');
+    const m = S.masses.find((x) => x.id === id);
+    const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)), dow = d.getDay();
+    if (!m || (dow >= 1 && dow <= 5 && m.time < '12:00')) continue;
+    if (k >= fmt(addDays(ws, 3)) && rnd() < 0.5) continue;
+    sup[key] = id === 'm5' ? [resp[turn % 3], resp[(turn + 1) % 3]] : [resp[turn % 3]];
+    turn++;
+  }
+  return { S, P: { pres, abs, sup, resp } };
 }

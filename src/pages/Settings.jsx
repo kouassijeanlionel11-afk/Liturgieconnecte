@@ -1,7 +1,45 @@
 import { Trash2, Plus, Download, Upload, LogOut, RotateCcw } from 'lucide-react';
-import { useStore, act, exportJSON, leave, resetDemo } from '../lib/store.js';
+import { useState } from 'react';
+import { useStore, act, reg, supCounts, exportJSON, leave, resetDemo } from '../lib/store.js';
 import { JOURS, fmt, today0 } from '../lib/dates.js';
 import { useToast } from '../ui.jsx';
+
+function Responsables() {
+  const st = useStore();
+  const toast = useToast();
+  const [n, setN] = useState('');
+  const c = supCounts();
+  function add(e) {
+    e.preventDefault();
+    const v = n.trim().replace(/\s+/g, ' ');
+    if (!v) return;
+    if (st.P.resp.includes(v)) { toast(`${v} est déjà dans la liste.`, true); return; }
+    reg.addResp(v); setN(''); toast(`${v} ajouté aux responsables`);
+  }
+  return (
+    <section className="stack g12" aria-labelledby="rs">
+      <div className="stack g4">
+        <h2 id="rs" className="t-sec">Responsables de supervision</h2>
+        <p className="small ink2">Ils sont proposés pour superviser chaque messe. Par défaut, les messes du matin en semaine n’ont pas de supervision, sauf messe spéciale ou jour de fête.</p>
+      </div>
+      <form className="row g8" onSubmit={add}>
+        <label className="grow"><span className="sr">Nom du responsable</span><input className="input" value={n} onChange={(e) => setN(e.target.value)} placeholder="Nom du responsable" /></label>
+        <button className="btn btn-brand">Ajouter</button>
+      </form>
+      {st.P.resp.length > 0 && (
+        <ul className="card list" style={{ overflow: 'hidden' }}>
+          {st.P.resp.map((r) => (
+            <li key={r} className="row g12" style={{ minHeight: 52, padding: '0 8px 0 16px' }}>
+              <span className="grow">{r}</span>
+              <span className="small muted num">{c[r] ? `${c[r]} messe${c[r] > 1 ? 's' : ''} ce mois-ci` : 'Aucune ce mois-ci'}</span>
+              <button className="icon bare" aria-label={`Retirer ${r} des responsables`} onClick={() => { if (confirm(`Retirer ${r} de la liste des responsables ? Les supervisions déjà enregistrées restent.`)) reg.delResp(r); }}><Trash2 size={16} strokeWidth={1.75} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export default function Settings() {
   const st = useStore();
@@ -52,6 +90,8 @@ export default function Settings() {
         ))}
         <button className="btn btn-line" style={{ alignSelf: 'flex-start' }} onClick={act.addMass}><Plus size={18} strokeWidth={1.75} />Nouvelle messe chaque semaine</button>
       </section>
+
+      <Responsables />
 
       <section className="stack g12" aria-labelledby="bk">
         <div className="stack g4">

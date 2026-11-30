@@ -34,7 +34,9 @@ function normalize(s) {
 }
 
 // ——— état partagé
-const st = { S: DEF(), P: { pres: {}, abs: [] }, mode: null, status: 'local', statusMsg: '', email: '', v: 0 };
+const emptyP = () => ({ pres: {}, abs: [], sup: {}, resp: [] });
+const normP = (p) => ({ ...emptyP(), ...(p && typeof p === 'object' ? p : {}) });
+const st = { S: DEF(), P: emptyP(), mode: null, status: 'local', statusMsg: '', email: '', v: 0 };
 const subs = new Set();
 const emit = () => { st.v++; subs.forEach((f) => f()); };
 export function useStore() {
@@ -92,6 +94,23 @@ export function counts(monthKey = fmt(today0()).slice(0, 7)) {
 export const presenceOf = (key, n) => st.P.pres[key]?.[n] || null;
 /** Absence prévue couvrant la date AAAA-MM-JJ, ou null. */
 export const absentOn = (n, date) => st.P.abs.find((a) => a.servant === n && a.from <= date && a.to >= date) || null;
+// ——— supervision des messes par les responsables
+export const supervisionOf = (key) => st.P.sup[key] || [];
+/**
+ * Par défaut, pas de supervision pour les messes ordinaires du matin en semaine (lundi au vendredi, avant midi),
+ * sauf messe spéciale ou jour de fête.
+ */
+export function needsSupervision(s, day, isFeast) {
+  const dow = day.getDay();
+  const weekdayMorning = dow >= 1 && dow <= 5 && s.time < '12:00';
+  return !weekdayMorning || s.sp || isFeast;
+}
+/** Messes supervisées par responsable, sur le mois `monthKey`. */
+export function supCounts(monthKey = fmt(today0()).slice(0, 7)) {
+  const c = {};
+  for (const k in st.P.sup) if (k.startsWith(monthKey)) for (const n of st.P.sup[k]) c[n] = (c[n] || 0) + 1;
+  return c;
+}
 export const isPast = (key, time) => { const [d] = key.split('|'); const [y, mo, da] = d.split('-'); return new Date(+y, +mo - 1, +da, +time.slice(0, 2), +time.slice(3, 5)) <= new Date(); };
 
 // ——— écritures
@@ -173,13 +192,37 @@ export const reg = {
     persistP(); emit();
     remote(() => supabase.from('absences').delete().eq('id', id));
   },
+  setSupervision(key, names) {
+    st.P.sup = { ...st.P.sup };
+    if (names.length) st.P.sup[key] = names; else delete st.P.sup[key];
+    persistP(); emit();
+    remote(() => (names.length
+      ? supabase.from('supervision').upsert({ mass_key: key, names, updated_at: new Date().toISOString() })
+      : supabase.from('supervision').delete().eq('mass_key', key)));
+  },
+  addResp(name) {
+    if (st.P.resp.includes(name)) return;
+    st.P.resp = [...st.P.resp, name].sort((a, b) => a.localeCompare(b, 'fr'));
+    persistP(); emit();
+    remote(() => supabase.from('responsables').upsert({ name }));
+  },
+  delResp(name) {
+    st.P.resp = st.P.resp.filter((x) => x !== name);
+    persistP(); emit();
+    remote(() => supabase.from('responsables').delete().eq('name', name));
+  },
 };
 async function loadRegistre() {
-  const [p, a] = await Promise.all([supabase.from('presence').select('mass_key,servant,status,replaced_by'), supabase.from('absences').select('*').order('date_from')]);
-  if (p.error || a.error) { setStatus('err', (p.error || a.error).message); return; }
-  const pres = {};
+  const [p, a, sv, rs] = await Promise.all([
+    supabase.from('presence').select('mass_key,servant,status,replaced_by'), supabase.from('absences').select('*').order('date_from'),
+    supabase.from('supervision').select('mass_key,names'), supabase.from('responsables').select('name').order('name'),
+  ]);
+  const err = p.error || a.error || sv.error || rs.error;
+  if (err) { setStatus('err', err.message); return; }
+  const pres = {}, sup = {};
   p.data.forEach((r) => { (pres[r.mass_key] = pres[r.mass_key] || {})[r.servant] = { status: r.status, rep: r.replaced_by }; });
-  st.P = { pres, abs: a.data.map(absRow) };
+  sv.data.forEach((r) => { if (r.names?.length) sup[r.mass_key] = r.names; });
+  st.P = { pres, abs: a.data.map(absRow), sup, resp: rs.data.map((r) => r.name) };
   persistP(); emit();
   supabase.channel('registre-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, (ev) => {
@@ -194,6 +237,17 @@ async function loadRegistre() {
       else st.P.abs = [...st.P.abs.filter((x) => x.id !== ev.new.id), absRow(ev.new)].sort((x, y) => x.from.localeCompare(y.from));
       persistP(); emit();
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'supervision' }, (ev) => {
+      st.P.sup = { ...st.P.sup };
+      if (ev.eventType === 'DELETE') delete st.P.sup[ev.old.mass_key];
+      else if (ev.new.names?.length) st.P.sup[ev.new.mass_key] = ev.new.names; else delete st.P.sup[ev.new.mass_key];
+      persistP(); emit();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'responsables' }, (ev) => {
+      if (ev.eventType === 'DELETE') st.P.resp = st.P.resp.filter((x) => x !== ev.old.name);
+      else if (!st.P.resp.includes(ev.new.name)) st.P.resp = [...st.P.resp, ev.new.name].sort((x, y) => x.localeCompare(y, 'fr'));
+      persistP(); emit();
+    })
     .subscribe();
 }
 
@@ -204,7 +258,7 @@ export function startDemo() {
   st.mode = 'demo'; st.status = 'local'; st.email = '';
   let saved = null, savedP = null;
   try { saved = JSON.parse(localStorage.getItem(KEYS.demo)); savedP = JSON.parse(localStorage.getItem(PKEYS.demo)); } catch (e) { /* rien */ }
-  if (saved && saved.servants?.length) { st.S = normalize(saved); st.P = savedP && savedP.pres ? savedP : { pres: {}, abs: [] }; }
+  if (saved && saved.servants?.length) { st.S = normalize(saved); st.P = normP(savedP); }
   else { const d = demoState(); st.S = normalize(d.S); st.P = d.P; }
   persist(); persistP(); emit();
 }
@@ -212,7 +266,7 @@ export function resetDemo() { const d = demoState(); st.S = normalize(d.S); st.P
 export function leave() {
   try { localStorage.removeItem(MODE_KEY); } catch (e) { /* rien */ }
   if (st.mode === 'live') { supabase.removeAllChannels(); supabase.auth.signOut(); }
-  st.mode = null; st.status = 'local'; online = false; lastFlat = {}; st.P = { pres: {}, abs: [] }; emit();
+  st.mode = null; st.status = 'local'; online = false; lastFlat = {}; st.P = emptyP(); emit();
 }
 
 // ——— synchronisation Supabase (port fidèle de la première version)
@@ -285,7 +339,7 @@ async function enterLive(email) {
   let cache = null, cacheP = null;
   try { cache = JSON.parse(localStorage.getItem(KEYS.live)); cacheP = JSON.parse(localStorage.getItem(PKEYS.live)); } catch (e) { /* rien */ }
   st.S = normalize(cache || DEF());
-  st.P = cacheP && cacheP.pres ? cacheP : { pres: {}, abs: [] };
+  st.P = normP(cacheP);
   emit();
   await startSync();
 }
