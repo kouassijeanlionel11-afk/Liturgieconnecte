@@ -18,6 +18,8 @@ Le site s'ouvre sur http://localhost:5190.
 
 Le site utilise la table `kv` du projet Supabase de Liturgieconnecté, **dans le même format que la première version** (clés `servant:…`, `assign:AAAA-MM-JJ|messe`, `masses`, `fixed`, `specials:…`, `labels:…`, `caps:…`). Les deux versions peuvent donc fonctionner en même temps sur les mêmes données.
 
+Le registre de présence utilise deux tables à part, `presence` (pointage par messe et par servant, avec le remplaçant) et `absences` (absences prévues). Elles sont séparées de `kv` pour qu'une ancienne version ouverte ne puisse pas les effacer en se synchronisant. Mêmes droits que `kv` : réservées aux responsables connectés.
+
 La clé Supabase présente dans `src/lib/supabase.js` est la clé publique (« publishable ») : seuls les responsables connectés peuvent lire ou écrire (règles RLS).
 
 ## Déployer
