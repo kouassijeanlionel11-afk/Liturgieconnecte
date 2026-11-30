@@ -49,6 +49,30 @@ export async function exportPdf(from, to, title, filename) {
   doc.save(filename);
 }
 
+/** Bilan du mois : services assurés, absences et remplacements par servant. */
+export async function exportBilan(monthKey, title, rows) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const logo = await logoData();
+  if (logo) doc.addImage(logo, 'PNG', 14, 10, 18, 18);
+  doc.setFont('times', 'normal'); doc.setFontSize(17); doc.setTextColor(31, 27, 22);
+  doc.text('Bilan des servants de messe', 36, 17);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(94, 85, 74);
+  doc.text(`${PARISH}, ${title}`, 36, 23);
+  doc.text('Services comptés d’après le registre de présence : un absent pointé ne compte pas, son remplaçant compte.', 14, 34);
+  if (!rows.length) throw new Error('Aucun service sur ce mois.');
+  autoTable(doc, {
+    startY: 38,
+    head: [['Servant', 'Services assurés', 'Dont remplacements', 'Absences']],
+    body: rows.map((r) => [r.n, r.served, r.rep || '—', r.abs || '—']),
+    styles: { fontSize: 9, cellPadding: 1.8, lineColor: [225, 219, 210], lineWidth: 0.1, textColor: [31, 27, 22] },
+    headStyles: { fillColor: [122, 62, 18], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [250, 249, 247] },
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+  });
+  doc.save(`bilan-servants-${monthKey}.pdf`);
+}
+
 export function whatsappText(ws) {
   let t = `*Programmation des servants, ${PARISH}*\n${weekTitle(ws)}\n`;
   for (let i = 0; i < 7; i++) {

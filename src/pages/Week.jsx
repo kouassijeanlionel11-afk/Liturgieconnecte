@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check } from 'lucide-react';
-import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, POSTES } from '../lib/store.js';
+import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check, ClipboardCheck } from 'lucide-react';
+import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, reg, absentOn, presenceOf, isPast, POSTES } from '../lib/store.js';
 import { addDays, fmt, longDate, weekTitle, hm, today0, dtime, weekStart } from '../lib/dates.js';
 import { season, feastsOn, upcoming, COLORS } from '../lib/liturgy.js';
 import { exportPdf, shareWhatsapp } from '../lib/share.js';
@@ -15,14 +15,20 @@ function Picker({ target, onClose }) {
   useEffect(() => { setQ(''); }, [target?.key, target?.post]);
   const c = useMemo(() => counts(target ? target.date.slice(0, 7) : undefined), [st.v, target?.date]);
   if (!target) return <Sheet open={false} onClose={onClose} />;
-  const here = target.post === 'liste' ? allAssigned(target.key) : assigned(target.key, target.post);
+  const replacing = target.mode === 'replace';
+  const here = replacing ? [] : target.post === 'liste' ? allAssigned(target.key) : assigned(target.key, target.post);
   const inMass = allAssigned(target.key);
-  const full = target.cap != null && here.length >= target.cap;
+  const reps = Object.values(st.P.pres[target.key] || {}).map((r) => r.rep).filter(Boolean);
+  const full = !replacing && target.cap != null && here.length >= target.cap;
   const qq = q.trim().toLowerCase();
-  const list = st.S.servants
-    .filter((n) => !inMass.includes(n) && (!qq || n.toLowerCase().includes(qq)))
+  const all = st.S.servants
+    .filter((n) => !inMass.includes(n) && !reps.includes(n) && (!qq || n.toLowerCase().includes(qq)))
     .sort((a, b) => (qq ? 0 : (c[a]?.m || 0) - (c[b]?.m || 0)) || a.localeCompare(b, 'fr'));
+  // Les servants absents ce jour-là passent en fin de liste, sans pouvoir être choisis.
+  const list = all.filter((n) => !absentOn(n, target.date));
+  const away = all.filter((n) => absentOn(n, target.date));
   const choose = (n) => {
+    if (replacing) { reg.mark(target.key, target.servant, 'absent', n); toast(`${n} remplace ${target.servant}`); onClose(); return; }
     act.assign(target.key, target.post, n);
     if (target.cap != null && here.length + 1 >= target.cap) { toast(`${n} affecté : ${target.postLabel.toLowerCase()}`); onClose(); }
     else setQ('');
@@ -59,6 +65,14 @@ function Picker({ target, onClose }) {
             </button>
           ))}
           {list.length > 80 && <p className="small muted" style={{ padding: 12 }}>Tapez un nom pour affiner la liste.</p>}
+          {away.length > 0 && (<>
+            <p className="small muted" style={{ fontWeight: 600, padding: '12px 4px 6px' }}>Absents ce jour-là</p>
+            {away.slice(0, 20).map((n) => { const a = absentOn(n, target.date); return (
+              <div key={n} className="pick" style={{ cursor: 'default', color: 'var(--muted)' }} aria-disabled="true">
+                <span className="grow">{n}</span><span className="small">{a.reason || 'Absence prévue'}</span>
+              </div>
+            ); })}
+          </>)}
           {qq && !exact && (
             <button className="pick" onClick={addNew}><Plus size={18} strokeWidth={1.75} /><span className="grow">Ajouter « {q.trim()} » aux servants</span></button>
           )}
@@ -69,14 +83,80 @@ function Picker({ target, onClose }) {
   );
 }
 
+// ——— Un nom affecté, avec son pointage éventuel
+function Name({ massKey, n, date, label, onRemove }) {
+  const pr = presenceOf(massKey, n), away = !pr && absentOn(n, date);
+  const absent = pr?.status === 'absent';
+  return (
+    <motion.span className="slot" style={absent ? { background: 'var(--err-soft)' } : undefined} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.18, ease: EASE }}>
+      {pr?.status === 'present' && <Check size={14} strokeWidth={2} color="var(--ok)" aria-label="présent" style={{ flex: 'none' }} />}
+      <span style={absent ? { textDecoration: 'line-through', color: 'var(--ink-2)' } : undefined}>{n}</span>
+      {absent && <span className="small" style={{ color: 'var(--err)' }}>{pr.rep ? `remplacé par ${pr.rep}` : 'absent'}</span>}
+      {away && <span className="tiny" style={{ color: 'var(--err)' }}>absence prévue</span>}
+      <button aria-label={label} onClick={onRemove}><X size={16} strokeWidth={1.75} /></button>
+    </motion.span>
+  );
+}
+
+const rowsOf = (s) => (s.pos ? POSTES.flatMap((p) => assigned(s.key, p[0]).map((n) => ({ n, post: p[1] }))) : allAssigned(s.key).map((n) => ({ n, post: null })));
+
+// ——— Pointage après la messe
+function Pointage({ s, day, onPick, onDone }) {
+  useStore();
+  const rows = rowsOf(s);
+  const when = longDate(day);
+  if (!rows.length) return <p className="small ink2">Personne n’était prévu à cette messe.</p>;
+  const btn = (on, tone) => ({ minHeight: 40, padding: '0 12px', background: on ? tone : 'var(--card)', color: on ? '#fff' : 'var(--ink-2)', borderColor: on ? tone : 'var(--line-2)' });
+  return (
+    <div className="stack">
+      {rows.map(({ n, post }) => {
+        const pr = presenceOf(s.key, n);
+        return (
+          <div key={n} className="row g8 wrapflex between" style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+            <div className="stack grow" style={{ minWidth: 140 }}><span>{n}</span>{post && <span className="tiny muted">{post}</span>}</div>
+            <div className="row g4" role="group" aria-label={`Présence de ${n}`}>
+              <button className="btn" aria-pressed={pr?.status === 'present'} style={btn(pr?.status === 'present', 'var(--ok)')} onClick={() => reg.mark(s.key, n, pr?.status === 'present' ? null : 'present')}>Présent</button>
+              <button className="btn" aria-pressed={pr?.status === 'absent'} style={btn(pr?.status === 'absent', 'var(--err)')} onClick={() => reg.mark(s.key, n, pr?.status === 'absent' ? null : 'absent', pr?.rep || null)}>Absent</button>
+            </div>
+            {pr?.status === 'absent' && (
+              <div className="row g8" style={{ flexBasis: '100%' }}>
+                {pr.rep
+                  ? <span className="slot"><span>Remplacé par {pr.rep}</span><button aria-label={`Retirer ${pr.rep} comme remplaçant`} onClick={() => reg.mark(s.key, n, 'absent', null)}><X size={16} strokeWidth={1.75} /></button></span>
+                  : <button className="slot-empty" onClick={() => onPick({ mode: 'replace', key: s.key, servant: n, postLabel: `Remplaçant de ${n}`, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />Qui l’a remplacé ?</button>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div className="row g8 wrapflex" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+        <button className="btn btn-line" onClick={() => reg.markAll(s.key, rows.map((r) => r.n))}>Les autres sont présents</button>
+        <button className="btn btn-brand" onClick={onDone}>Terminer le pointage</button>
+      </div>
+    </div>
+  );
+}
+
+function presenceSummary(s) {
+  const rows = rowsOf(s);
+  let p = 0, a = 0;
+  rows.forEach(({ n }) => { const r = presenceOf(s.key, n); if (r?.status === 'present') p++; else if (r?.status === 'absent') a++; });
+  const u = rows.length - p - a;
+  if (!rows.length) return null;
+  if (u === rows.length) return { text: 'Présences non pointées', done: false };
+  return { text: [p && `${p} présent${p > 1 ? 's' : ''}`, a && `${a} absent${a > 1 ? 's' : ''}`, u && `${u} à pointer`].filter(Boolean).join(', '), done: u === 0 };
+}
+
 // ——— Une messe
 function Mass({ s, day, onPick }) {
   const toast = useToast();
   const [editPlaces, setEditPlaces] = useState(false);
   const [editLabel, setEditLabel] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [label, setLabel] = useState(s.label);
   const f = fill(s);
   const when = longDate(day);
+  const past = isPast(s.key, s.time);
+  const sum = past ? presenceSummary(s) : null;
   return (
     <motion.article layout="position" className="card pad stack g12" transition={{ duration: 0.3, ease: EASE }}>
       <div className="row g8" style={{ alignItems: 'flex-start' }}>
@@ -100,7 +180,7 @@ function Mass({ s, day, onPick }) {
         {s.sp && <button className="icon bare" style={{ width: 32, height: 32 }} aria-label="Supprimer cette messe spéciale" onClick={() => { if (confirm(`Supprimer « ${s.label} » et ses affectations ?`)) { act.delSpecial(s.date, s.id); toast('Messe spéciale supprimée'); } }}><Trash2 size={16} strokeWidth={1.75} /></button>}
       </div>
       {f.of != null && <Bar value={f.n / Math.max(1, f.of)} />}
-      {s.pos ? (<>
+      {checking ? <Pointage s={s} day={day} onPick={onPick} onDone={() => { setChecking(false); toast('Pointage enregistré'); }} /> : s.pos ? (<>
         <div className="posts">
           {POSTES.map((p) => {
             const a = assigned(s.key, p[0]), cap = capOf(s.key, p);
@@ -118,11 +198,7 @@ function Mass({ s, day, onPick }) {
               </div>,
               <div key={p[0] + 'v'} className="row g8 wrapflex">
                 <AnimatePresence initial={false}>
-                  {a.map((n) => (
-                    <motion.span key={n} className="slot" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.18, ease: EASE }}>
-                      <span>{n}</span><button aria-label={`Retirer ${n} du poste ${p[1]}`} onClick={() => act.unassign(s.key, p[0], n)}><X size={16} strokeWidth={1.75} /></button>
-                    </motion.span>
-                  ))}
+                  {a.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n} du poste ${p[1]}`} onRemove={() => act.unassign(s.key, p[0], n)} />)}
                 </AnimatePresence>
                 {a.length < cap && <button className="slot-empty" onClick={() => onPick({ key: s.key, post: p[0], postLabel: p[1], cap, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />{cap - a.length > 1 ? `${cap - a.length} places` : 'À pourvoir'}</button>}
               </div>,
@@ -133,13 +209,15 @@ function Mass({ s, day, onPick }) {
       </>) : (
         <div className="row g8 wrapflex">
           <AnimatePresence initial={false}>
-            {Object.entries(getS().assign[s.key] || {}).flatMap(([p, ns]) => ns.map((n) => (
-              <motion.span key={n} className="slot" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.18, ease: EASE }}>
-                <span>{n}</span><button aria-label={`Retirer ${n}`} onClick={() => act.unassign(s.key, p, n)}><X size={16} strokeWidth={1.75} /></button>
-              </motion.span>
-            )))}
+            {Object.entries(getS().assign[s.key] || {}).flatMap(([p, ns]) => ns.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n}`} onRemove={() => act.unassign(s.key, p, n)} />))}
           </AnimatePresence>
           <button className="slot-empty" onClick={() => onPick({ key: s.key, post: 'liste', postLabel: 'Servants de la messe', cap: null, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />Ajouter</button>
+        </div>
+      )}
+      {past && sum && !checking && (
+        <div className="row g12 between wrapflex" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+          <span className="small" style={{ color: sum.done ? 'var(--ok)' : 'var(--ink-2)', fontWeight: sum.done ? 600 : 400 }}>{sum.text}</span>
+          <button className="btn btn-line" style={{ minHeight: 40 }} onClick={() => setChecking(true)}><ClipboardCheck size={18} strokeWidth={1.75} />{sum.done ? 'Modifier le pointage' : 'Pointer les présences'}</button>
         </div>
       )}
     </motion.article>

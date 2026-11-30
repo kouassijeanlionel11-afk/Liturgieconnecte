@@ -58,5 +58,25 @@ export function demoState() {
   const sp = fmt(addDays(ws, 12));
   S.specials[sp] = [{ id: 'sdemo', label: 'Messe de rentrée des servants', time: '16:00', postes: true }];
   S.fixed.push({ id: 'fdemo', n: 'Fête des servants de messe', date: fmt(addDays(ws, 26)), t: '09:00', yearly: true });
-  return S;
+
+  // Registre : les semaines passées sont pointées, avec quelques absences et remplacements.
+  const pres = {}, limit = fmt(ws);
+  for (const key of Object.keys(S.assign)) {
+    if (key.split('|')[0] >= limit) continue;
+    const inMass = Object.values(S.assign[key]).flat();
+    const m = {};
+    for (const n of inMass) {
+      const r = rnd();
+      if (r < 0.08) {
+        const rep = NAMES.find((x) => !inMass.includes(x) && !Object.values(m).some((v) => v.rep === x) && rnd() < 0.2) || null;
+        m[n] = { status: 'absent', rep };
+      } else m[n] = { status: 'present', rep: null };
+    }
+    pres[key] = m;
+  }
+  const abs = [
+    { id: 'a1', servant: 'Kassi Junior', from: fmt(addDays(ws, 2)), to: fmt(addDays(ws, 9)), reason: 'Examens' },
+    { id: 'a2', servant: 'Koné Daniel', from: fmt(addDays(ws, 14)), to: fmt(addDays(ws, 20)), reason: 'Voyage en famille' },
+  ];
+  return { S, P: { pres, abs } };
 }

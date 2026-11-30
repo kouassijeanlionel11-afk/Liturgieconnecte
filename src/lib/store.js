@@ -34,7 +34,7 @@ function normalize(s) {
 }
 
 // ——— état partagé
-const st = { S: DEF(), mode: null, status: 'local', statusMsg: '', email: '', v: 0 };
+const st = { S: DEF(), P: { pres: {}, abs: [] }, mode: null, status: 'local', statusMsg: '', email: '', v: 0 };
 const subs = new Set();
 const emit = () => { st.v++; subs.forEach((f) => f()); };
 export function useStore() {
@@ -64,15 +64,35 @@ export function fill(s) {
   if (!s.pos) { const n = allAssigned(s.key).length; return { n, of: null }; }
   return { n: POSTES.reduce((a, p) => a + Math.min(assigned(s.key, p[0]).length, capOf(s.key, p)), 0), of: POSTES.reduce((a, p) => a + capOf(s.key, p), 0) };
 }
-/** Nombre de services par servant : total et sur le mois `monthKey` (AAAA-MM). */
+/**
+ * Services par servant, total (t) et sur le mois `monthKey` (m).
+ * Tient compte du registre : un absent pointé ne compte pas, son remplaçant compte.
+ * at/am : absences pointées ; rt/rm : remplacements assurés.
+ */
 export function counts(monthKey = fmt(today0()).slice(0, 7)) {
   const c = {};
+  const bump = (n, kind, inMonth) => {
+    const x = (c[n] = c[n] || { t: 0, m: 0, at: 0, am: 0, rt: 0, rm: 0 });
+    if (kind === 'absent') { x.at++; if (inMonth) x.am++; return; }
+    x.t++; if (inMonth) x.m++;
+    if (kind === 'replace') { x.rt++; if (inMonth) x.rm++; }
+  };
   for (const k in st.S.assign) {
-    const dt = k.split('|')[0];
-    for (const p in st.S.assign[k]) for (const n of st.S.assign[k][p]) { (c[n] = c[n] || { t: 0, m: 0 }).t++; if (dt.startsWith(monthKey)) c[n].m++; }
+    const inMonth = k.startsWith(monthKey), pr = st.P.pres[k] || {};
+    for (const p in st.S.assign[k]) for (const n of st.S.assign[k][p]) {
+      const r = pr[n];
+      if (r?.status === 'absent') { bump(n, 'absent', inMonth); if (r.rep) bump(r.rep, 'replace', inMonth); }
+      else bump(n, 'serve', inMonth);
+    }
   }
   return c;
 }
+
+// ——— registre de présence et absences prévues (hors « kv »)
+export const presenceOf = (key, n) => st.P.pres[key]?.[n] || null;
+/** Absence prévue couvrant la date AAAA-MM-JJ, ou null. */
+export const absentOn = (n, date) => st.P.abs.find((a) => a.servant === n && a.from <= date && a.to >= date) || null;
+export const isPast = (key, time) => { const [d] = key.split('|'); const [y, mo, da] = d.split('-'); return new Date(+y, +mo - 1, +da, +time.slice(0, 2), +time.slice(3, 5)) <= new Date(); };
 
 // ——— écritures
 export const act = {
@@ -114,20 +134,85 @@ export const act = {
   importAll: (o) => commit((S) => { const n = normalize(o); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, n); }),
 };
 
+// ——— registre : écritures (local, puis tables « presence » et « absences » en mode responsable)
+const PKEYS = { live: 'liturgieconnecte-v1-registre', demo: 'liturgieconnecte-demo-registre' };
+function persistP() { try { localStorage.setItem(PKEYS[st.mode || 'demo'], JSON.stringify(st.P)); } catch (e) { /* rien */ } }
+async function remote(run) {
+  if (st.mode !== 'live') return;
+  setStatus('sync');
+  const { error } = await run();
+  if (error) { setStatus('err', error.message); return; }
+  setStatus('on');
+}
+const absRow = (r) => ({ id: r.id, servant: r.servant, from: r.date_from, to: r.date_to, reason: r.reason || '' });
+export const reg = {
+  /** status : 'present', 'absent' ou null pour effacer le pointage. */
+  mark(key, n, status, rep = null) {
+    const m = (st.P.pres[key] = { ...(st.P.pres[key] || {}) });
+    if (!status) delete m[n]; else m[n] = { status, rep: status === 'absent' ? rep : null };
+    if (!Object.keys(m).length) delete st.P.pres[key];
+    persistP(); emit();
+    remote(() => (status
+      ? supabase.from('presence').upsert({ mass_key: key, servant: n, status, replaced_by: status === 'absent' ? rep : null, updated_at: new Date().toISOString() })
+      : supabase.from('presence').delete().eq('mass_key', key).eq('servant', n)));
+  },
+  markAll(key, names) {
+    const m = (st.P.pres[key] = { ...(st.P.pres[key] || {}) });
+    names.forEach((n) => { if (!m[n]) m[n] = { status: 'present', rep: null }; });
+    persistP(); emit();
+    remote(() => supabase.from('presence').upsert(names.filter((n) => m[n].status === 'present').map((n) => ({ mass_key: key, servant: n, status: 'present', replaced_by: null, updated_at: new Date().toISOString() }))));
+  },
+  addAbsence(servant, from, to, reason) {
+    const a = { id: crypto.randomUUID(), servant, from, to: to || from, reason: reason || '' };
+    st.P.abs = [...st.P.abs, a].sort((x, y) => x.from.localeCompare(y.from));
+    persistP(); emit();
+    remote(() => supabase.from('absences').insert({ id: a.id, servant, date_from: a.from, date_to: a.to, reason: a.reason || null }));
+  },
+  delAbsence(id) {
+    st.P.abs = st.P.abs.filter((a) => a.id !== id);
+    persistP(); emit();
+    remote(() => supabase.from('absences').delete().eq('id', id));
+  },
+};
+async function loadRegistre() {
+  const [p, a] = await Promise.all([supabase.from('presence').select('mass_key,servant,status,replaced_by'), supabase.from('absences').select('*').order('date_from')]);
+  if (p.error || a.error) { setStatus('err', (p.error || a.error).message); return; }
+  const pres = {};
+  p.data.forEach((r) => { (pres[r.mass_key] = pres[r.mass_key] || {})[r.servant] = { status: r.status, rep: r.replaced_by }; });
+  st.P = { pres, abs: a.data.map(absRow) };
+  persistP(); emit();
+  supabase.channel('registre-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, (ev) => {
+      const r = ev.eventType === 'DELETE' ? ev.old : ev.new;
+      if (!r?.mass_key) return;
+      const m = (st.P.pres[r.mass_key] = { ...(st.P.pres[r.mass_key] || {}) });
+      if (ev.eventType === 'DELETE') delete m[r.servant]; else m[r.servant] = { status: r.status, rep: r.replaced_by };
+      persistP(); emit();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'absences' }, (ev) => {
+      if (ev.eventType === 'DELETE') st.P.abs = st.P.abs.filter((x) => x.id !== ev.old.id);
+      else st.P.abs = [...st.P.abs.filter((x) => x.id !== ev.new.id), absRow(ev.new)].sort((x, y) => x.from.localeCompare(y.from));
+      persistP(); emit();
+    })
+    .subscribe();
+}
+
 // ——— modes
 const MODE_KEY = 'liturgieconnecte-mode';
 export function startDemo() {
   try { localStorage.setItem(MODE_KEY, 'demo'); } catch (e) { /* rien */ }
   st.mode = 'demo'; st.status = 'local'; st.email = '';
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(KEYS.demo)); } catch (e) { /* rien */ }
-  st.S = normalize(saved && saved.servants?.length ? saved : demoState());
-  persist(); emit();
+  let saved = null, savedP = null;
+  try { saved = JSON.parse(localStorage.getItem(KEYS.demo)); savedP = JSON.parse(localStorage.getItem(PKEYS.demo)); } catch (e) { /* rien */ }
+  if (saved && saved.servants?.length) { st.S = normalize(saved); st.P = savedP && savedP.pres ? savedP : { pres: {}, abs: [] }; }
+  else { const d = demoState(); st.S = normalize(d.S); st.P = d.P; }
+  persist(); persistP(); emit();
 }
-export function resetDemo() { st.S = normalize(demoState()); persist(); emit(); }
+export function resetDemo() { const d = demoState(); st.S = normalize(d.S); st.P = d.P; persist(); persistP(); emit(); }
 export function leave() {
   try { localStorage.removeItem(MODE_KEY); } catch (e) { /* rien */ }
   if (st.mode === 'live') { supabase.removeAllChannels(); supabase.auth.signOut(); }
-  st.mode = null; st.status = 'local'; online = false; lastFlat = {}; emit();
+  st.mode = null; st.status = 'local'; online = false; lastFlat = {}; st.P = { pres: {}, abs: [] }; emit();
 }
 
 // ——— synchronisation Supabase (port fidèle de la première version)
@@ -193,11 +278,14 @@ async function startSync() {
     else { const j = JSON.stringify(row.value); if (lastFlat[row.key] === j) return; lastFlat[row.key] = j; setKey(row.key, row.value); }
     persist(); emit();
   }).subscribe();
+  await loadRegistre();
 }
 async function enterLive(email) {
   st.mode = 'live'; st.email = email || '';
-  let cache = null; try { cache = JSON.parse(localStorage.getItem(KEYS.live)); } catch (e) { /* rien */ }
+  let cache = null, cacheP = null;
+  try { cache = JSON.parse(localStorage.getItem(KEYS.live)); cacheP = JSON.parse(localStorage.getItem(PKEYS.live)); } catch (e) { /* rien */ }
   st.S = normalize(cache || DEF());
+  st.P = cacheP && cacheP.pres ? cacheP : { pres: {}, abs: [] };
   emit();
   await startSync();
 }
