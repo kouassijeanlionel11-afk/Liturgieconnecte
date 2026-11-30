@@ -78,7 +78,7 @@ export default function Servants() {
       <section className="stack g12" aria-labelledby="abs">
         <div className="row between g12 wrapflex">
           <h2 id="abs" className="t-sec">Absences prévues</h2>
-          <button className="btn btn-line" onClick={() => setAbsFor('')}><CalendarX2 size={18} strokeWidth={1.75} />Déclarer une absence</button>
+          <button className="btn btn-line" onClick={() => setAbsFor('')}><CalendarX2 size={18} strokeWidth={1.5} />Déclarer une absence</button>
         </div>
         {coming.length === 0 ? <p className="small ink2">Aucune absence prévue. Quand un parent prévient, notez-la ici : le servant ne sera plus proposé sur ces dates.</p> : (
           <ul className="card list" style={{ overflow: 'hidden' }}>
@@ -88,8 +88,8 @@ export default function Servants() {
                   <span style={{ fontWeight: 500 }}>{a.servant}</span>
                   <span className="small muted">{range(a)}{a.reason ? `, ${a.reason}` : ''}</span>
                 </div>
-                {a.from <= t && <span className="small" style={{ color: 'var(--err)', fontWeight: 600 }}>En cours</span>}
-                <button className="icon bare" aria-label={`Supprimer l’absence de ${a.servant}`} onClick={() => { reg.delAbsence(a.id); toast('Absence supprimée'); }}><Trash2 size={16} strokeWidth={1.75} /></button>
+                {a.from <= t && <span className="small" style={{ color: 'var(--err)', fontWeight: 500 }}>En cours</span>}
+                <button className="icon bare" aria-label={`Supprimer l’absence de ${a.servant}`} onClick={() => { reg.delAbsence(a.id); toast('Absence supprimée'); }}><Trash2 size={16} strokeWidth={1.5} /></button>
               </li>
             ))}
           </ul>
@@ -104,7 +104,7 @@ export default function Servants() {
         </form>
         <label style={{ position: 'relative', display: 'block' }}>
           <span className="sr">Rechercher un servant</span>
-          <Search size={18} strokeWidth={1.75} color="var(--muted)" style={{ position: 'absolute', left: 12, top: 13 }} aria-hidden="true" />
+          <Search size={18} strokeWidth={1.5} color="var(--muted)" style={{ position: 'absolute', left: 12, top: 13 }} aria-hidden="true" />
           <input className="input soft" style={{ paddingLeft: 40 }} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher" />
         </label>
         {list.length === 0 ? (
@@ -113,7 +113,7 @@ export default function Servants() {
           <div className="card" style={{ overflow: 'hidden' }}>
             {groups.map(([l, ns]) => (
               <div key={l}>
-                <p className="tiny muted" style={{ padding: '8px 16px 4px', fontWeight: 600, background: 'var(--bg)', borderTop: '1px solid var(--line)' }}>{l}</p>
+                <p className="tiny muted" style={{ padding: '8px 16px 4px', fontWeight: 500, background: 'var(--bg)', borderTop: '1px solid var(--line)' }}>{l}</p>
                 {ns.map((n) => {
                   const aw = awayNow(n), x = c[n];
                   return (
@@ -125,8 +125,8 @@ export default function Servants() {
                       <span className="small muted num" style={{ textAlign: 'right' }}>
                         {x?.m ? `${x.m} ce mois-ci` : 'Aucun ce mois-ci'}{x?.am ? <><br /><span style={{ color: 'var(--err)' }}>{x.am} absence{x.am > 1 ? 's' : ''}</span></> : null}
                       </span>
-                      <button className="icon bare" aria-label={`Déclarer une absence pour ${n}`} title="Déclarer une absence" onClick={() => setAbsFor(n)}><CalendarX2 size={16} strokeWidth={1.75} /></button>
-                      <button className="icon bare" aria-label={`Retirer ${n} de la liste`} onClick={() => { if (confirm(`Retirer ${n} de la liste des servants ? Ses services passés restent dans l’historique.`)) { act.delServant(n); toast(`${n} retiré`); } }}><Trash2 size={16} strokeWidth={1.75} /></button>
+                      <button className="icon bare" aria-label={`Déclarer une absence pour ${n}`} title="Déclarer une absence" onClick={() => setAbsFor(n)}><CalendarX2 size={16} strokeWidth={1.5} /></button>
+                      <button className="icon bare" aria-label={`Retirer ${n} de la liste`} onClick={() => { if (confirm(`Retirer ${n} de la liste des servants ? Ses services passés restent dans l’historique.`)) { act.delServant(n); toast(`${n} retiré`); } }}><Trash2 size={16} strokeWidth={1.5} /></button>
                     </div>
                   );
                 })}

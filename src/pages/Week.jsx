@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check, ClipboardCheck, UserCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check, ClipboardCheck, UserCheck, SlidersHorizontal } from 'lucide-react';
 import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, reg, absentOn, presenceOf, isPast, supervisionOf, needsSupervision, POSTES } from '../lib/store.js';
 import { addDays, fmt, longDate, weekTitle, hm, today0, dtime, weekStart } from '../lib/dates.js';
 import { season, feastsOn, upcoming, COLORS } from '../lib/liturgy.js';
@@ -43,19 +43,19 @@ function Picker({ target, onClose }) {
       {here.length > 0 && (
         <div className="row g8 wrapflex" style={{ marginBottom: 12 }}>
           {here.map((n) => (
-            <span key={n} className="slot"><span>{n}</span><button aria-label={`Retirer ${n}`} onClick={() => act.unassign(target.key, target.post === 'liste' ? Object.keys(st.S.assign[target.key] || {}).find((p) => assigned(target.key, p).includes(n)) : target.post, n)}><X size={16} strokeWidth={1.75} /></button></span>
+            <span key={n} className="slot"><span>{n}</span><button aria-label={`Retirer ${n}`} onClick={() => act.unassign(target.key, target.post === 'liste' ? Object.keys(st.S.assign[target.key] || {}).find((p) => assigned(target.key, p).includes(n)) : target.post, n)}><X size={16} strokeWidth={1.5} /></button></span>
           ))}
           {target.cap != null && <span className="small muted num">{here.length} sur {target.cap}</span>}
         </div>
       )}
       <label style={{ position: 'relative', display: 'block', marginBottom: 8 }}>
         <span className="sr">Rechercher un servant</span>
-        <Search size={18} strokeWidth={1.75} color="var(--muted)" style={{ position: 'absolute', left: 12, top: 13 }} aria-hidden="true" />
+        <Search size={18} strokeWidth={1.5} color="var(--muted)" style={{ position: 'absolute', left: 12, top: 13 }} aria-hidden="true" />
         <input className="input" style={{ paddingLeft: 40 }} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Rechercher parmi ${st.S.servants.length} servants`} autoComplete="off"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (list[0]) choose(list[0]); else if (qq && !exact) addNew(); } }} disabled={full} />
       </label>
       {full ? <p className="ink2" style={{ padding: '12px 4px' }}>Toutes les places de ce poste sont prises. Retirez un nom ou ajoutez une place.</p> : (<>
-        <p className="small muted" style={{ fontWeight: 600, padding: '4px 4px 6px' }}>{qq ? `${list.length} résultat${list.length > 1 ? 's' : ''}` : 'Ont le moins servi ce mois-ci'}</p>
+        <p className="small muted" style={{ fontWeight: 500, padding: '4px 4px 6px' }}>{qq ? `${list.length} résultat${list.length > 1 ? 's' : ''}` : 'Ont le moins servi ce mois-ci'}</p>
         <div style={{ overflowY: 'auto', margin: '0 -4px', minHeight: 120 }}>
           {list.slice(0, 80).map((n, i) => (
             <button key={n} className={'pick' + (i === 0 && qq ? ' hot' : '')} onClick={() => choose(n)}>
@@ -66,7 +66,7 @@ function Picker({ target, onClose }) {
           ))}
           {list.length > 80 && <p className="small muted" style={{ padding: 12 }}>Tapez un nom pour affiner la liste.</p>}
           {away.length > 0 && (<>
-            <p className="small muted" style={{ fontWeight: 600, padding: '12px 4px 6px' }}>Absents ce jour-là</p>
+            <p className="small muted" style={{ fontWeight: 500, padding: '12px 4px 6px' }}>Absents ce jour-là</p>
             {away.slice(0, 20).map((n) => { const a = absentOn(n, target.date); return (
               <div key={n} className="pick" style={{ cursor: 'default', color: 'var(--muted)' }} aria-disabled="true">
                 <span className="grow">{n}</span><span className="small">{a.reason || 'Absence prévue'}</span>
@@ -74,7 +74,7 @@ function Picker({ target, onClose }) {
             ); })}
           </>)}
           {qq && !exact && (
-            <button className="pick" onClick={addNew}><Plus size={18} strokeWidth={1.75} /><span className="grow">Ajouter « {q.trim()} » aux servants</span></button>
+            <button className="pick" onClick={addNew}><Plus size={18} strokeWidth={1.5} /><span className="grow">Ajouter « {q.trim()} » aux servants</span></button>
           )}
           {!st.S.servants.length && !qq && <p className="ink2" style={{ padding: 12 }}>Aucun servant pour le moment. Tapez un nom pour l’ajouter.</p>}
         </div>
@@ -93,7 +93,7 @@ function Name({ massKey, n, date, label, onRemove }) {
       <span style={absent ? { textDecoration: 'line-through', color: 'var(--ink-2)' } : undefined}>{n}</span>
       {absent && <span className="small" style={{ color: 'var(--err)' }}>{pr.rep ? `remplacé par ${pr.rep}` : 'absent'}</span>}
       {away && <span className="tiny" style={{ color: 'var(--err)' }}>absence prévue</span>}
-      <button aria-label={label} onClick={onRemove}><X size={16} strokeWidth={1.75} /></button>
+      <button aria-label={label} onClick={onRemove}><X size={16} strokeWidth={1.5} /></button>
     </motion.span>
   );
 }
@@ -121,8 +121,8 @@ function Pointage({ s, day, onPick, onDone }) {
             {pr?.status === 'absent' && (
               <div className="row g8" style={{ flexBasis: '100%' }}>
                 {pr.rep
-                  ? <span className="slot"><span>Remplacé par {pr.rep}</span><button aria-label={`Retirer ${pr.rep} comme remplaçant`} onClick={() => reg.mark(s.key, n, 'absent', null)}><X size={16} strokeWidth={1.75} /></button></span>
-                  : <button className="slot-empty" onClick={() => onPick({ mode: 'replace', key: s.key, servant: n, postLabel: `Remplaçant de ${n}`, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />Qui l’a remplacé ?</button>}
+                  ? <span className="slot"><span>Remplacé par {pr.rep}</span><button aria-label={`Retirer ${pr.rep} comme remplaçant`} onClick={() => reg.mark(s.key, n, 'absent', null)}><X size={16} strokeWidth={1.5} /></button></span>
+                  : <button className="slot-empty" onClick={() => onPick({ mode: 'replace', key: s.key, servant: n, postLabel: `Remplaçant de ${n}`, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.5} />Qui l’a remplacé ?</button>}
               </div>
             )}
           </div>
@@ -186,7 +186,7 @@ function SupSheet({ target, onClose }) {
   );
 }
 
-// ——— Une messe
+// ——— Une messe : l'heure à gauche, comme une ligne du tableau de service
 function Mass({ s, day, onPick, onSup, feast }) {
   const toast = useToast();
   const [editPlaces, setEditPlaces] = useState(false);
@@ -197,81 +197,86 @@ function Mass({ s, day, onPick, onSup, feast }) {
   const when = longDate(day);
   const past = isPast(s.key, s.time);
   const sum = past ? presenceSummary(s) : null;
+  const full = f.of != null ? f.n >= f.of : f.n > 0;
+  const sup = supervisionOf(s.key), need = needsSupervision(s, day, feast);
+  const openSup = () => onSup({ key: s.key, when, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}` });
   return (
-    <motion.article layout="position" className="card pad stack g12" transition={{ duration: 0.3, ease: EASE }}>
-      <div className="row g8" style={{ alignItems: 'flex-start' }}>
-        <div className="grow stack">
-          <div className="row g8 wrapflex" style={{ alignItems: 'baseline' }}>
-            {s.sp ? <input type="time" className="input num" aria-label="Heure de la messe spéciale" style={{ width: 112, minHeight: 36, padding: '4px 8px', fontWeight: 600 }} value={s.time} onChange={(e) => act.setSpecialTime(s.date, s.id, e.target.value)} />
-              : <b className="num" style={{ fontWeight: 600 }}>{hm(s.time)}</b>}
-            {editLabel ? (
-              <form className="row g4 grow" onSubmit={(e) => { e.preventDefault(); act.setLabel(s.key, label); setEditLabel(false); }}>
-                <input className="input" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Intitulé de la messe" style={{ minHeight: 36, padding: '4px 8px' }} />
-                <button className="icon bare" aria-label="Enregistrer l’intitulé"><Check size={18} strokeWidth={1.75} /></button>
-              </form>
-            ) : <span style={{ fontWeight: 600 }}>{s.label}</span>}
-          </div>
-          {s.sp && <span className="tiny muted">Messe spéciale</span>}
-          {(() => {
-            const sup = supervisionOf(s.key), need = needsSupervision(s, day, feast);
-            const open = () => onSup({ key: s.key, when, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}` });
-            if (sup.length) return <button className="row g4 small" onClick={open} style={{ marginTop: 4, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textAlign: 'left' }} aria-label={`Supervision : ${sup.join(', ')}. Modifier`}><UserCheck size={14} strokeWidth={1.75} style={{ flex: 'none' }} />Supervision : <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{sup.join(', ')}</b></button>;
-            if (need) return <button className="row g4 small" onClick={open} style={{ marginTop: 4, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--brand)', fontWeight: 500 }}><UserCheck size={14} strokeWidth={1.75} />Désigner la supervision</button>;
-            return null;
-          })()}
-        </div>
-        <span className="small num" style={{ color: f.of ? (f.n >= f.of ? 'var(--ok)' : 'var(--ink-2)') : f.n ? 'var(--ok)' : 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap', paddingTop: 2 }}>
-          {f.of ? `${f.n} sur ${f.of}` : f.n ? `${f.n} servant${f.n > 1 ? 's' : ''}` : 'Personne'}
+    <motion.article layout="position" className="mass" transition={{ duration: 0.3, ease: EASE }}>
+      <div className="mass-time">
+        {s.sp
+          ? <input type="time" className="input num" aria-label="Heure de la messe spéciale" style={{ width: 96, minHeight: 36, padding: '4px 8px' }} value={s.time} onChange={(e) => act.setSpecialTime(s.date, s.id, e.target.value)} />
+          : <span className="book mass-hour num">{hm(s.time)}</span>}
+        <span className="small num" style={{ color: full ? 'var(--ok)' : 'var(--muted)' }}>
+          {f.of != null ? (full ? 'Complet' : `${f.n} sur ${f.of}`) : f.n ? `${f.n} servant${f.n > 1 ? 's' : ''}` : 'Personne'}
         </span>
-        <button className="icon bare" style={{ width: 32, height: 32 }} aria-label="Renommer cette messe" onClick={() => { setLabel(s.label); setEditLabel(!editLabel); }}><Pencil size={16} strokeWidth={1.75} /></button>
-        {s.sp && <button className="icon bare" style={{ width: 32, height: 32 }} aria-label="Supprimer cette messe spéciale" onClick={() => { if (confirm(`Supprimer « ${s.label} » et ses affectations ?`)) { act.delSpecial(s.date, s.id); toast('Messe spéciale supprimée'); } }}><Trash2 size={16} strokeWidth={1.75} /></button>}
       </div>
-      {f.of != null && <Bar value={f.n / Math.max(1, f.of)} />}
-      {checking ? <Pointage s={s} day={day} onPick={onPick} onDone={() => { setChecking(false); toast('Pointage enregistré'); }} /> : s.pos ? (<>
-        <div className="posts">
-          {POSTES.map((p) => {
-            const a = assigned(s.key, p[0]), cap = capOf(s.key, p);
-            if (cap === 0 && !a.length && !editPlaces) return null;
-            return [
-              <div key={p[0] + 'l'} className="pl">
-                <span className="small ink2">{p[1]}</span>
-                {editPlaces && (
-                  <span className="stepper" aria-label={`Places pour ${p[1]}`}>
-                    <button aria-label="Une place de moins" onClick={() => act.setCap(s.key, p[0], cap - 1)}><Minus size={14} /></button>
-                    <span className="small num" style={{ minWidth: 20, textAlign: 'center' }}>{cap}</span>
-                    <button aria-label="Une place de plus" onClick={() => act.setCap(s.key, p[0], cap + 1)}><Plus size={14} /></button>
-                  </span>
-                )}
-              </div>,
-              <div key={p[0] + 'v'} className="row g8 wrapflex">
-                <AnimatePresence initial={false}>
-                  {a.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n} du poste ${p[1]}`} onRemove={() => act.unassign(s.key, p[0], n)} />)}
-                </AnimatePresence>
-                {a.length < cap && <button className="slot-empty" onClick={() => onPick({ key: s.key, post: p[0], postLabel: p[1], cap, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />{cap - a.length > 1 ? `${cap - a.length} places` : 'À pourvoir'}</button>}
-              </div>,
-            ];
-          })}
+      <div className="mass-body">
+        <div className="row g8" style={{ alignItems: 'flex-start' }}>
+          <div className="grow stack g4">
+            {editLabel ? (
+              <form className="row g4" onSubmit={(e) => { e.preventDefault(); act.setLabel(s.key, label); setEditLabel(false); }}>
+                <input className="input" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Intitulé de la messe" style={{ minHeight: 36, padding: '4px 8px' }} />
+                <button className="icon bare" aria-label="Enregistrer l’intitulé"><Check size={18} strokeWidth={1.5} /></button>
+              </form>
+            ) : <h3 className="mass-title">{s.label}</h3>}
+            <div className="row g12 wrapflex small">
+              {s.sp && <span className="muted">Messe spéciale</span>}
+              {sup.length > 0 && <button className="meta-btn" onClick={openSup} aria-label={`Supervision : ${sup.join(', ')}. Modifier`}><UserCheck size={16} strokeWidth={1.5} />Supervision <b>{sup.join(', ')}</b></button>}
+              {!sup.length && need && <button className="meta-btn todo" onClick={openSup}><UserCheck size={16} strokeWidth={1.5} />Désigner la supervision</button>}
+            </div>
+          </div>
+          <div className="row" style={{ gap: 2 }}>
+            {s.pos && <button className="icon bare sm" aria-pressed={editPlaces} aria-label="Modifier le nombre de places" title="Nombre de places" onClick={() => setEditPlaces(!editPlaces)} style={editPlaces ? { background: 'var(--raised)' } : undefined}><SlidersHorizontal size={16} strokeWidth={1.5} /></button>}
+            <button className="icon bare sm" aria-label="Renommer cette messe" title="Renommer" onClick={() => { setLabel(s.label); setEditLabel(!editLabel); }}><Pencil size={16} strokeWidth={1.5} /></button>
+            {s.sp && <button className="icon bare sm" aria-label="Supprimer cette messe spéciale" title="Supprimer" onClick={() => { if (confirm(`Supprimer « ${s.label} » et ses affectations ?`)) { act.delSpecial(s.date, s.id); toast('Messe spéciale supprimée'); } }}><Trash2 size={16} strokeWidth={1.5} /></button>}
+          </div>
         </div>
-        <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => setEditPlaces(!editPlaces)}>{editPlaces ? 'Terminer' : 'Modifier le nombre de places'}</button>
-      </>) : (
-        <div className="row g8 wrapflex">
-          <AnimatePresence initial={false}>
-            {Object.entries(getS().assign[s.key] || {}).flatMap(([p, ns]) => ns.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n}`} onRemove={() => act.unassign(s.key, p, n)} />))}
-          </AnimatePresence>
-          <button className="slot-empty" onClick={() => onPick({ key: s.key, post: 'liste', postLabel: 'Servants de la messe', cap: null, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.75} />Ajouter</button>
-        </div>
-      )}
-      {past && sum && !checking && (
-        <div className="row g12 between wrapflex" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <span className="small" style={{ color: sum.done ? 'var(--ok)' : 'var(--ink-2)', fontWeight: sum.done ? 600 : 400 }}>{sum.text}</span>
-          <button className="btn btn-line" style={{ minHeight: 40 }} onClick={() => setChecking(true)}><ClipboardCheck size={18} strokeWidth={1.75} />{sum.done ? 'Modifier le pointage' : 'Pointer les présences'}</button>
-        </div>
-      )}
+        {f.of != null && !full && <Bar value={f.n / Math.max(1, f.of)} quiet />}
+        {checking ? <Pointage s={s} day={day} onPick={onPick} onDone={() => { setChecking(false); toast('Pointage enregistré'); }} /> : s.pos ? (
+          <div className="posts">
+            {POSTES.map((p) => {
+              const a = assigned(s.key, p[0]), cap = capOf(s.key, p);
+              if (cap === 0 && !a.length && !editPlaces) return null;
+              return [
+                <div key={p[0] + 'l'} className="pl">
+                  <span>{p[1]}</span>
+                  {editPlaces && (
+                    <span className="stepper" aria-label={`Places pour ${p[1]}`}>
+                      <button aria-label="Une place de moins" onClick={() => act.setCap(s.key, p[0], cap - 1)}><Minus size={14} strokeWidth={1.5} /></button>
+                      <span className="small num" style={{ minWidth: 20, textAlign: 'center' }}>{cap}</span>
+                      <button aria-label="Une place de plus" onClick={() => act.setCap(s.key, p[0], cap + 1)}><Plus size={14} strokeWidth={1.5} /></button>
+                    </span>
+                  )}
+                </div>,
+                <div key={p[0] + 'v'} className="row g8 wrapflex">
+                  <AnimatePresence initial={false}>
+                    {a.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n} du poste ${p[1]}`} onRemove={() => act.unassign(s.key, p[0], n)} />)}
+                  </AnimatePresence>
+                  {a.length < cap && <button className="slot-empty" onClick={() => onPick({ key: s.key, post: p[0], postLabel: p[1], cap, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.5} />{cap - a.length > 1 ? `${cap - a.length} places` : 'À pourvoir'}</button>}
+                </div>,
+              ];
+            })}
+          </div>
+        ) : (
+          <div className="row g8 wrapflex">
+            <AnimatePresence initial={false}>
+              {Object.entries(getS().assign[s.key] || {}).flatMap(([p, ns]) => ns.map((n) => <Name key={n} massKey={s.key} n={n} date={fmt(day)} label={`Retirer ${n}`} onRemove={() => act.unassign(s.key, p, n)} />))}
+            </AnimatePresence>
+            <button className="slot-empty" onClick={() => onPick({ key: s.key, post: 'liste', postLabel: 'Servants de la messe', cap: null, massLabel: `${hm(s.time)}, ${s.label.toLowerCase()}`, when, date: fmt(day) })}><Plus size={16} strokeWidth={1.5} />Ajouter</button>
+          </div>
+        )}
+        {past && sum && !checking && (
+          <div className="row g12 between wrapflex mass-foot">
+            <span className="small" style={{ color: sum.done ? 'var(--ok)' : 'var(--ink-2)' }}>{sum.text}</span>
+            <button className="btn btn-ghost sm" onClick={() => setChecking(true)}><ClipboardCheck size={16} strokeWidth={1.5} />{sum.done ? 'Modifier le pointage' : 'Pointer les présences'}</button>
+          </div>
+        )}
+      </div>
     </motion.article>
   );
 }
 
-// ——— Prochaine célébration
+// ——— Prochaine célébration : le signet du missel, à la couleur du jour
 function Next({ goTo }) {
   const { S } = useStore();
   const toast = useToast();
@@ -288,19 +293,15 @@ function Next({ goTo }) {
     goTo(n.d);
   }
   return (
-    <section className="card" style={{ position: 'relative', overflow: 'hidden', borderRadius: 20, padding: '20px 20px 20px 28px' }}>
-      <i aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, background: COLORS[col].hex }} />
-      <div className="row g16 wrapflex between" style={{ alignItems: 'flex-end' }}>
-        <div className="stack g4">
-          <p className="small muted">Prochaine célébration</p>
-          <h2 className="book" style={{ fontSize: 24, lineHeight: 1.15 }}>{n.n}</h2>
-          <p className="ink2">{longDate(n.d)} à {hm(n.t)}, {COLORS[col].name}</p>
-        </div>
-        <div className="stack g8" style={{ alignItems: 'flex-start' }}>
-          <p className="num" style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.01em' }} aria-label={`Dans ${d} jours et ${h} heures`}>{ms <= 0 ? 'En cours' : `${d} j ${h} h ${String(m).padStart(2, '0')} min`}</p>
-          <button className="btn btn-line" onClick={program}>Programmer cette messe</button>
-        </div>
-      </div>
+    <section className="signet-card" aria-labelledby="next-title">
+      <i className="signet" aria-hidden="true" style={{ '--c': COLORS[col].hex }} />
+      <p className="small muted">Prochaine célébration</p>
+      <h2 id="next-title" className="book" style={{ fontSize: 26, lineHeight: 1.15, paddingRight: 40 }}>{n.n}</h2>
+      <p className="small ink2">{longDate(n.d)} à {hm(n.t)}, {COLORS[col].name}</p>
+      <p className="book num countdown" aria-label={ms <= 0 ? 'En cours' : `Dans ${d} jours, ${h} heures et ${m} minutes`}>
+        {ms <= 0 ? 'En cours' : <>{d}<small> j </small>{h}<small> h </small>{String(m).padStart(2, '0')}<small> min</small></>}
+      </p>
+      <button className="btn btn-line" onClick={program}>Programmer cette messe</button>
     </section>
   );
 }
@@ -325,6 +326,8 @@ function AddSpecial({ day, onClose }) {
   );
 }
 
+const SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+
 export default function Week({ ws, setWs }) {
   const st = useStore();
   const toast = useToast();
@@ -334,8 +337,10 @@ export default function Week({ ws, setWs }) {
   const [busy, setBusy] = useState(false);
   const t0 = today0();
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const dayFill = (d) => services(d).reduce((a, s) => { const f = fill(s); return { ok: a.ok + (f.of != null ? (f.n >= f.of ? 1 : 0) : f.n ? 1 : 0), all: a.all + 1 }; }, { ok: 0, all: 0 });
   const todo = days.reduce((a, d) => a + services(d).reduce((x, s) => { const f = fill(s); return x + (f.of != null ? f.of - f.n : f.n ? 0 : 1); }, 0), 0);
   const go = (d) => { setWs(weekStart(d)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const jump = (d) => document.getElementById('d' + fmt(d))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   async function pdf() {
     setBusy(true);
@@ -345,50 +350,63 @@ export default function Week({ ws, setWs }) {
   }
 
   return (
-    <div className="wrap stack g24">
-      <div className="stack g12">
-        <p className="small muted">{season(addDays(ws, 2)).label}</p>
-        <div className="row g12 between wrapflex" style={{ alignItems: 'flex-end' }}>
-          <div className="stack g4">
-            <h1 className="book t-page">{weekTitle(ws)}</h1>
-            <p className="ink2 small">{todo === 0 ? 'Toutes les messes sont pourvues.' : `${todo} place${todo > 1 ? 's' : ''} à pourvoir cette semaine`}</p>
-          </div>
+    <div className="wrap week">
+      <aside className="week-rail">
+        <div className="stack g8">
+          <p className="small muted">{season(addDays(ws, 2)).label}</p>
+          <h1 className="book week-title">{weekTitle(ws)}</h1>
+          <p className="small ink2">{todo === 0 ? 'Toutes les messes sont pourvues' : `${todo} place${todo > 1 ? 's' : ''} à pourvoir`}</p>
+        </div>
+        <div className="row g8">
+          <button className="icon" aria-label="Semaine précédente" onClick={() => setWs(addDays(ws, -7))}><ChevronLeft size={18} strokeWidth={1.5} /></button>
+          <button className="btn btn-line grow" onClick={() => setWs(weekStart(t0))}>Cette semaine</button>
+          <button className="icon" aria-label="Semaine suivante" onClick={() => setWs(addDays(ws, 7))}><ChevronRight size={18} strokeWidth={1.5} /></button>
+        </div>
+        <nav className="dayindex" aria-label="Jours de la semaine">
+          {days.map((d) => {
+            const se = season(d), df = dayFill(d), isToday = fmt(d) === fmt(t0);
+            return (
+              <button key={fmt(d)} onClick={() => jump(d)} className={isToday ? 'today' : undefined} aria-label={`${longDate(d)}, ${df.ok} messes pourvues sur ${df.all}`}>
+                <i style={{ background: COLORS[se.color].hex }} aria-hidden="true" />
+                <span className="di-day">{SHORT[d.getDay()]}</span>
+                <span className="di-num num">{d.getDate()}</span>
+                <span className="di-fill num" style={{ color: df.all && df.ok === df.all ? 'var(--ok)' : 'var(--muted)' }}>{df.all ? `${df.ok}/${df.all}` : '—'}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="stack g8 rail-actions">
+          <button className="btn btn-brand" onClick={pdf} disabled={busy}><FileDown size={18} strokeWidth={1.5} />PDF de la semaine</button>
           <div className="row g8">
-            <button className="icon" aria-label="Semaine précédente" onClick={() => setWs(addDays(ws, -7))}><ChevronLeft size={18} strokeWidth={1.75} /></button>
-            <button className="btn btn-line" onClick={() => setWs(weekStart(t0))}>Aujourd’hui</button>
-            <button className="icon" aria-label="Semaine suivante" onClick={() => setWs(addDays(ws, 7))}><ChevronRight size={18} strokeWidth={1.75} /></button>
+            <button className="btn btn-line grow" onClick={() => shareWhatsapp(ws)}><MessageCircle size={18} strokeWidth={1.5} />WhatsApp</button>
+            <button className="btn btn-line grow" onClick={() => { if (confirm('Remplacer la programmation de cette semaine par celle de la semaine précédente ? Les messes spéciales ne sont pas copiées.')) { act.copyPrevWeek(ws); toast('Semaine précédente recopiée'); } }}><Copy size={18} strokeWidth={1.5} />Recopier</button>
           </div>
         </div>
-        <div className="row g8 wrapflex">
-          <button className="btn btn-brand" onClick={pdf} disabled={busy}><FileDown size={18} strokeWidth={1.75} />PDF de la semaine</button>
-          <button className="btn btn-line" onClick={() => shareWhatsapp(ws)}><MessageCircle size={18} strokeWidth={1.75} />WhatsApp</button>
-          <button className="btn btn-ghost" onClick={() => { if (confirm('Remplacer la programmation de cette semaine par celle de la semaine précédente ? Les messes spéciales ne sont pas copiées.')) { act.copyPrevWeek(ws); toast('Semaine précédente recopiée'); } }}><Copy size={18} strokeWidth={1.75} />Copier la semaine précédente</button>
-        </div>
+      </aside>
+
+      <div className="week-main">
+        <Next goTo={go} />
+        {!st.S.servants.length && (
+          <div className="card pad-l stack g8"><p style={{ fontWeight: 500 }}>Commencez par ajouter vos servants</p><p className="ink2">Ajoutez-les depuis l’onglet Servants, ou tapez un nom directement en remplissant un poste.</p></div>
+        )}
+        {days.map((d) => {
+          const sv = services(d), se = season(d), fe = feastsOn(d, st.S.fixed).filter((x) => x !== se.label), isToday = fmt(d) === fmt(t0), past = d < t0;
+          return (
+            <section key={fmt(d)} id={'d' + fmt(d)} className="day" style={{ opacity: past ? 0.7 : 1 }} aria-labelledby={'h' + fmt(d)}>
+              <header className="day-head">
+                <Stripe color={se.color} />
+                <div className="grow stack">
+                  <h2 id={'h' + fmt(d)} className="book t-day">{longDate(d)}</h2>
+                  <span className="small muted">{isToday ? 'Aujourd’hui, ' + se.label.charAt(0).toLowerCase() + se.label.slice(1) : se.label}{fe.length ? `, ${fe.join(', ')}` : ''}</span>
+                </div>
+                <button className="btn btn-ghost sm" onClick={() => setAddDay(d)} aria-label={`Ajouter une messe le ${longDate(d)}`}><Plus size={16} strokeWidth={1.5} />Messe</button>
+              </header>
+              {sv.length ? <div className="stack g8">{sv.map((s) => <Mass key={s.key} s={s} day={d} onPick={setPick} onSup={setSupFor} feast={feastsOn(d, st.S.fixed).length > 0} />)}</div>
+                : <p className="small muted" style={{ paddingLeft: 16 }}>Aucune messe ce jour</p>}
+            </section>
+          );
+        })}
       </div>
-
-      <Next goTo={go} />
-
-      {!st.S.servants.length && (
-        <div className="card pad-l stack g8"><p style={{ fontWeight: 600 }}>Commencez par ajouter vos servants</p><p className="ink2">Ajoutez-les depuis l’onglet Servants, ou tapez un nom directement en remplissant un poste.</p></div>
-      )}
-
-      {days.map((d) => {
-        const sv = services(d), se = season(d), fe = feastsOn(d, st.S.fixed).filter((x) => x !== se.label), isToday = fmt(d) === fmt(t0), past = d < t0;
-        return (
-          <section key={fmt(d)} className="stack g12" style={{ opacity: past ? 0.72 : 1 }} aria-labelledby={'d' + fmt(d)}>
-            <div className="row g12" style={{ alignItems: 'stretch' }}>
-              <Stripe color={se.color} />
-              <div className="grow stack">
-                <h2 id={'d' + fmt(d)} className="book t-day">{longDate(d)}</h2>
-                <span className="small muted">{isToday ? 'Aujourd’hui, ' + se.label.charAt(0).toLowerCase() + se.label.slice(1) : se.label}{fe.length ? `, ${fe.join(', ')}` : ''}</span>
-              </div>
-              <button className="btn btn-ghost" style={{ alignSelf: 'center' }} onClick={() => setAddDay(d)} aria-label={`Ajouter une messe le ${longDate(d)}`}><Plus size={18} strokeWidth={1.75} /><span className="small">Messe</span></button>
-            </div>
-            {sv.length ? <div className="stack g8">{sv.map((s) => <Mass key={s.key} s={s} day={d} onPick={setPick} onSup={setSupFor} feast={feastsOn(d, st.S.fixed).length > 0} />)}</div>
-              : <p className="small muted" style={{ paddingLeft: 16 }}>Aucune messe ce jour.</p>}
-          </section>
-        );
-      })}
 
       <Picker target={pick} onClose={() => setPick(null)} />
       <AddSpecial day={addDay} onClose={() => setAddDay(null)} />

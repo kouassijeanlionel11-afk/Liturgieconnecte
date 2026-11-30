@@ -30,9 +30,9 @@ export default function Calendar({ ws, openWeek }) {
       <div className="row g12 between wrapflex" style={{ alignItems: 'flex-end' }}>
         <h1 className="book t-page">{monthName(cm)}</h1>
         <div className="row g8">
-          <button className="icon" aria-label="Mois précédent" onClick={() => setCm(new Date(cm.getFullYear(), m - 1, 1))}><ChevronLeft size={18} strokeWidth={1.75} /></button>
+          <button className="icon" aria-label="Mois précédent" onClick={() => setCm(new Date(cm.getFullYear(), m - 1, 1))}><ChevronLeft size={18} strokeWidth={1.5} /></button>
           <button className="btn btn-line" onClick={() => setCm(new Date(t0.getFullYear(), t0.getMonth(), 1))}>Ce mois-ci</button>
-          <button className="icon" aria-label="Mois suivant" onClick={() => setCm(new Date(cm.getFullYear(), m + 1, 1))}><ChevronRight size={18} strokeWidth={1.75} /></button>
+          <button className="icon" aria-label="Mois suivant" onClick={() => setCm(new Date(cm.getFullYear(), m + 1, 1))}><ChevronRight size={18} strokeWidth={1.5} /></button>
         </div>
       </div>
       <div className="stack g12">
@@ -57,7 +57,7 @@ export default function Calendar({ ws, openWeek }) {
           {['vert', 'violet', 'blanc', 'rouge', 'rose'].map((c) => <span key={c} className="row g4"><Dot color={c} />{COLORS[c].name}</span>)}
           <span className="row g4"><i className="dot" style={{ background: 'var(--brand)', width: 6, height: 6 }} />fête</span>
         </div>
-        <button className="btn btn-line" style={{ alignSelf: 'flex-start' }} onClick={pdf} disabled={busy}><FileDown size={18} strokeWidth={1.75} />PDF du mois</button>
+        <button className="btn btn-line" style={{ alignSelf: 'flex-start' }} onClick={pdf} disabled={busy}><FileDown size={18} strokeWidth={1.5} />PDF du mois</button>
       </div>
 
       <section className="stack g12" aria-labelledby="fetes">
@@ -73,7 +73,7 @@ export default function Calendar({ ws, openWeek }) {
                   <span className="small muted">{longDate(x.d)}, {hm(x.t)}</span>
                 </div>
                 <span className="small num ink2">{days === 0 ? 'Aujourd’hui' : days === 1 ? 'Demain' : `J-${days}`}</span>
-                {x.id && <button className="icon bare" aria-label={`Supprimer ${x.n}`} onClick={() => { if (confirm(`Supprimer la fête « ${x.n} » ?`)) act.delFixed(x.id); }}><Trash2 size={16} strokeWidth={1.75} /></button>}
+                {x.id && <button className="icon bare" aria-label={`Supprimer ${x.n}`} onClick={() => { if (confirm(`Supprimer la fête « ${x.n} » ?`)) act.delFixed(x.id); }}><Trash2 size={16} strokeWidth={1.5} /></button>}
               </li>
             );
           })}

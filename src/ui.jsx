@@ -23,8 +23,8 @@ export function Segmented({ value, onChange, options, label }) {
 export const Stripe = ({ color, style }) => <i className="stripe" aria-hidden="true" style={{ background: COLORS[color]?.hex, ...style }} />;
 export const Dot = ({ color, size = 8 }) => <i className="dot" aria-hidden="true" style={{ width: size, height: size, background: COLORS[color]?.hex, boxShadow: color === 'blanc' ? 'inset 0 0 0 1px rgb(31 27 22 / .15)' : undefined }} />;
 
-export function Bar({ value }) {
-  return <div className="bar" aria-hidden="true"><motion.i initial={false} animate={{ scaleX: Math.max(0, Math.min(1, value)) }} transition={{ duration: 0.45, ease: EASE }} /></div>;
+export function Bar({ value, quiet }) {
+  return <div className="bar" aria-hidden="true"><motion.i initial={false} animate={{ scaleX: Math.max(0, Math.min(1, value)) }} transition={{ duration: 0.45, ease: EASE }} style={quiet ? { background: '#A89F94' } : undefined} /></div>;
 }
 
 /** Panneau qui monte du bas (téléphone) ou fenêtre centrée (ordinateur). */
@@ -54,7 +54,7 @@ export function Sheet({ open, onClose, title, subtitle, children, labelId }) {
               <h2 id={labelId} className="book t-day">{title}</h2>
               {subtitle && <p className="small muted">{subtitle}</p>}
             </div>
-            <button className="icon bare" data-close onClick={onClose} aria-label="Fermer"><X size={20} strokeWidth={1.75} /></button>
+            <button className="icon bare" data-close onClick={onClose} aria-label="Fermer"><X size={20} strokeWidth={1.5} /></button>
           </div>
           {children}
         </motion.div>
@@ -88,5 +88,5 @@ export function ToastProvider({ children }) {
 export const useToast = () => useContext(ToastCtx);
 
 export function Empty({ title, children }) {
-  return <div className="card pad-l stack g8"><p style={{ fontWeight: 600 }}>{title}</p><div className="ink2">{children}</div></div>;
+  return <div className="card pad-l stack g8"><p style={{ fontWeight: 500 }}>{title}</p><div className="ink2">{children}</div></div>;
 }

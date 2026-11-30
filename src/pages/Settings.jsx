@@ -32,7 +32,7 @@ function Responsables() {
             <li key={r} className="row g12" style={{ minHeight: 52, padding: '0 8px 0 16px' }}>
               <span className="grow">{r}</span>
               <span className="small muted num">{c[r] ? `${c[r]} messe${c[r] > 1 ? 's' : ''} ce mois-ci` : 'Aucune ce mois-ci'}</span>
-              <button className="icon bare" aria-label={`Retirer ${r} des responsables`} onClick={() => { if (confirm(`Retirer ${r} de la liste des responsables ? Les supervisions déjà enregistrées restent.`)) reg.delResp(r); }}><Trash2 size={16} strokeWidth={1.75} /></button>
+              <button className="icon bare" aria-label={`Retirer ${r} des responsables`} onClick={() => { if (confirm(`Retirer ${r} de la liste des responsables ? Les supervisions déjà enregistrées restent.`)) reg.delResp(r); }}><Trash2 size={16} strokeWidth={1.5} /></button>
             </li>
           ))}
         </ul>
@@ -77,7 +77,7 @@ export default function Settings() {
             <div className="row g8 wrapflex">
               <label className="grow" style={{ minWidth: 180 }}><span className="sr">Intitulé</span><input className="input" defaultValue={m.label} onBlur={(e) => e.target.value.trim() && e.target.value !== m.label && act.setMass(m.id, { label: e.target.value.trim() })} /></label>
               <label><span className="sr">Heure</span><input className="input num" type="time" value={m.time} onChange={(e) => act.setMass(m.id, { time: e.target.value })} style={{ width: 120 }} /></label>
-              <button className="icon bare" aria-label={`Supprimer ${m.label} de ${m.time}`} onClick={() => { if (confirm(`Ne plus proposer « ${m.label} » de ${m.time.replace(':', 'H')} chaque semaine ?`)) act.delMass(m.id); }}><Trash2 size={16} strokeWidth={1.75} /></button>
+              <button className="icon bare" aria-label={`Supprimer ${m.label} de ${m.time}`} onClick={() => { if (confirm(`Ne plus proposer « ${m.label} » de ${m.time.replace(':', 'H')} chaque semaine ?`)) act.delMass(m.id); }}><Trash2 size={16} strokeWidth={1.5} /></button>
             </div>
             <div className="row g8 wrapflex">
               {[1, 2, 3, 4, 5, 6, 0].map((j) => {
@@ -88,7 +88,7 @@ export default function Settings() {
             </div>
           </div>
         ))}
-        <button className="btn btn-line" style={{ alignSelf: 'flex-start' }} onClick={act.addMass}><Plus size={18} strokeWidth={1.75} />Nouvelle messe chaque semaine</button>
+        <button className="btn btn-line" style={{ alignSelf: 'flex-start' }} onClick={act.addMass}><Plus size={18} strokeWidth={1.5} />Nouvelle messe chaque semaine</button>
       </section>
 
       <Responsables />
@@ -99,8 +99,8 @@ export default function Settings() {
           <p className="small ink2">{st.mode === 'live' ? 'Les données sont enregistrées en ligne et partagées entre les responsables. Un fichier de sauvegarde reste utile de temps en temps.' : 'En mode démo, les données restent dans ce navigateur.'}</p>
         </div>
         <div className="row g8 wrapflex">
-          <button className="btn btn-line" onClick={download}><Download size={18} strokeWidth={1.75} />Télécharger une sauvegarde</button>
-          <label className="btn btn-line" style={{ cursor: 'pointer' }}><Upload size={18} strokeWidth={1.75} />Restaurer un fichier<input type="file" accept=".json,application/json" onChange={upload} hidden /></label>
+          <button className="btn btn-line" onClick={download}><Download size={18} strokeWidth={1.5} />Télécharger une sauvegarde</button>
+          <label className="btn btn-line" style={{ cursor: 'pointer' }}><Upload size={18} strokeWidth={1.5} />Restaurer un fichier<input type="file" accept=".json,application/json" onChange={upload} hidden /></label>
         </div>
       </section>
 
@@ -109,8 +109,8 @@ export default function Settings() {
         <div className="card pad row g12 wrapflex between">
           <p className="ink2">{st.mode === 'live' ? <>Connecté en tant que <b style={{ color: 'var(--ink)' }}>{st.email}</b></> : 'Mode démo, avec des données de test. Rien n’est partagé.'}</p>
           <div className="row g8">
-            {st.mode === 'demo' && <button className="btn btn-ghost" onClick={() => { if (confirm('Remettre les données de test à zéro ?')) { resetDemo(); toast('Données de test réinitialisées'); } }}><RotateCcw size={18} strokeWidth={1.75} />Réinitialiser</button>}
-            <button className="btn btn-line" onClick={leave}><LogOut size={18} strokeWidth={1.75} />{st.mode === 'live' ? 'Se déconnecter' : 'Quitter la démo'}</button>
+            {st.mode === 'demo' && <button className="btn btn-ghost" onClick={() => { if (confirm('Remettre les données de test à zéro ?')) { resetDemo(); toast('Données de test réinitialisées'); } }}><RotateCcw size={18} strokeWidth={1.5} />Réinitialiser</button>}
+            <button className="btn btn-line" onClick={leave}><LogOut size={18} strokeWidth={1.5} />{st.mode === 'live' ? 'Se déconnecter' : 'Quitter la démo'}</button>
           </div>
         </div>
       </section>

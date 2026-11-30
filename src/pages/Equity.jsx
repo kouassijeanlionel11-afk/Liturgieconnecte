@@ -40,9 +40,9 @@ export default function Equity() {
         <Segmented label="Période" value={period} onChange={setPeriod} options={[{ value: 'm', label: mName }, { value: 't', label: 'Depuis le début' }]} />
         {M && (
           <div className="row g8">
-            <button className="icon" aria-label="Mois précédent" onClick={() => setMo(new Date(mo.getFullYear(), mo.getMonth() - 1, 1))}><ChevronLeft size={18} strokeWidth={1.75} /></button>
-            <button className="icon" aria-label="Mois suivant" onClick={() => setMo(new Date(mo.getFullYear(), mo.getMonth() + 1, 1))}><ChevronRight size={18} strokeWidth={1.75} /></button>
-            <button className="btn btn-line" onClick={bilan}><FileDown size={18} strokeWidth={1.75} />Bilan du mois</button>
+            <button className="icon" aria-label="Mois précédent" onClick={() => setMo(new Date(mo.getFullYear(), mo.getMonth() - 1, 1))}><ChevronLeft size={18} strokeWidth={1.5} /></button>
+            <button className="icon" aria-label="Mois suivant" onClick={() => setMo(new Date(mo.getFullYear(), mo.getMonth() + 1, 1))}><ChevronRight size={18} strokeWidth={1.5} /></button>
+            <button className="btn btn-line" onClick={bilan}><FileDown size={18} strokeWidth={1.5} />Bilan du mois</button>
           </div>
         )}
       </div>
@@ -57,7 +57,7 @@ export default function Equity() {
           <h2 id="rep" className="t-sec">Absences répétées</h2>
           <p className="small ink2">À suivre avec l’enfant ou ses parents.</p>
           <ul className="stack g4">
-            {repeated.map((r) => <li key={r.n} className="row between g12"><span>{r.n}</span><span className="num" style={{ color: 'var(--err)', fontWeight: 600 }}>{r.abs} absences</span></li>)}
+            {repeated.map((r) => <li key={r.n} className="row between g12"><span>{r.n}</span><span className="num" style={{ color: 'var(--err)', fontWeight: 500 }}>{r.abs} absences</span></li>)}
           </ul>
         </section>
       )}
@@ -69,7 +69,7 @@ export default function Equity() {
               <div className="row between g12">
                 <span>{r.n}</span>
                 <span className="small ink2 num" style={{ textAlign: 'right' }}>
-                  <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{r.v} service{r.v > 1 ? 's' : ''}</b>
+                  <b style={{ color: 'var(--ink)', fontWeight: 500 }}>{r.v} service{r.v > 1 ? 's' : ''}</b>
                   {r.rep ? `, dont ${r.rep} remplacement${r.rep > 1 ? 's' : ''}` : ''}
                   {r.abs ? <span style={{ color: 'var(--err)' }}>{`, ${r.abs} absence${r.abs > 1 ? 's' : ''}`}</span> : ''}
                 </span>
