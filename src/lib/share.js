@@ -1,4 +1,4 @@
-import { addDays, hm, longDate } from './dates.js';
+import { addDays, hm, longDate, weekTitle } from './dates.js';
 import { services, assigned, allAssigned, POSTES } from './store.js';
 import { season } from './liturgy.js';
 
@@ -50,7 +50,7 @@ export async function exportPdf(from, to, title, filename) {
 }
 
 export function whatsappText(ws) {
-  let t = `*Programmation des servants, ${PARISH}*\nSemaine du ${longDate(ws).toLowerCase()}\n`;
+  let t = `*Programmation des servants, ${PARISH}*\n${weekTitle(ws)}\n`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(ws, i), sv = services(d);
     if (!sv.length) continue;

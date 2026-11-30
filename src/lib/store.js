@@ -2,7 +2,7 @@
 // (même table « kv », mêmes clés) : les deux versions peuvent fonctionner ensemble.
 import { useSyncExternalStore } from 'react';
 import { supabase } from './supabase.js';
-import { fmt, addDays, monday, pd, today0 } from './dates.js';
+import { fmt, addDays, weekStart, pd, today0 } from './dates.js';
 import { demoState } from './demo.js';
 
 export const POSTES = [
@@ -217,5 +217,5 @@ export async function resume() {
 }
 
 export function exportJSON() { return JSON.stringify(st.S, null, 2); }
-export const weekOf = (d) => monday(d);
+export const weekOf = (d) => weekStart(d);
 export { pd };

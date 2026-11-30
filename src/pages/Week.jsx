@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, FileDown, MessageCircle, Copy, Plus, X, Pencil, Trash2, Search, Minus, Check } from 'lucide-react';
 import { useStore, getS, services, capOf, assigned, allAssigned, fill, counts, act, POSTES } from '../lib/store.js';
-import { addDays, fmt, longDate, weekTitle, hm, today0, dtime, monday } from '../lib/dates.js';
+import { addDays, fmt, longDate, weekTitle, hm, today0, dtime, weekStart } from '../lib/dates.js';
 import { season, feastsOn, upcoming, COLORS } from '../lib/liturgy.js';
 import { exportPdf, shareWhatsapp } from '../lib/share.js';
 import { Stripe, Bar, Sheet, useToast, EASE } from '../ui.jsx';
@@ -209,7 +209,7 @@ export default function Week({ ws, setWs }) {
   const t0 = today0();
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const todo = days.reduce((a, d) => a + services(d).reduce((x, s) => { const f = fill(s); return x + (f.of != null ? f.of - f.n : f.n ? 0 : 1); }, 0), 0);
-  const go = (d) => { setWs(monday(d)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = (d) => { setWs(weekStart(d)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   async function pdf() {
     setBusy(true);
@@ -229,7 +229,7 @@ export default function Week({ ws, setWs }) {
           </div>
           <div className="row g8">
             <button className="icon" aria-label="Semaine précédente" onClick={() => setWs(addDays(ws, -7))}><ChevronLeft size={18} strokeWidth={1.75} /></button>
-            <button className="btn btn-line" onClick={() => setWs(monday(t0))}>Aujourd’hui</button>
+            <button className="btn btn-line" onClick={() => setWs(weekStart(t0))}>Aujourd’hui</button>
             <button className="icon" aria-label="Semaine suivante" onClick={() => setWs(addDays(ws, 7))}><ChevronRight size={18} strokeWidth={1.75} /></button>
           </div>
         </div>

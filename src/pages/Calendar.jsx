@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, Trash2 } from 'lucide-react';
 import { useStore, services, fill, act } from '../lib/store.js';
-import { addDays, fmt, monday, monthName, today0, longDate, hm } from '../lib/dates.js';
+import { addDays, fmt, weekStart, WEEK_HEADS, monthName, today0, longDate, hm } from '../lib/dates.js';
 import { season, feastsOn, upcoming, COLORS } from '../lib/liturgy.js';
 import { exportPdf } from '../lib/share.js';
 import { Dot, useToast } from '../ui.jsx';
@@ -13,7 +13,7 @@ export default function Calendar({ ws, openWeek }) {
   const [cm, setCm] = useState(new Date(ws.getFullYear(), ws.getMonth(), 1));
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ n: '', date: '', t: '09:00', yearly: true });
-  const first = monday(cm), m = cm.getMonth();
+  const first = weekStart(cm), m = cm.getMonth();
   const cells = [];
   for (let i = 0; i < 42; i++) { const d = addDays(first, i); if (i >= 35 && d.getMonth() !== m) break; cells.push(d); }
   const up = upcoming(st.S.fixed).slice(0, 8);
@@ -38,11 +38,11 @@ export default function Calendar({ ws, openWeek }) {
       <div className="stack g12">
         <p className="small ink2">Le liseré donne la couleur liturgique du jour. Les chiffres comptent les messes pourvues. Touchez un jour pour programmer sa semaine.</p>
         <div className="cal">
-          {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((j) => <div key={j} className="h">{j}</div>)}
+          {WEEK_HEADS.map((j) => <div key={j} className="h">{j}</div>)}
           {cells.map((d) => {
             const sv = services(d), ok = sv.filter((s) => { const x = fill(s); return x.of != null ? x.n >= x.of : x.n > 0; }).length;
             const fe = feastsOn(d, st.S.fixed), se = season(d);
-            const cls = 'cday' + (d.getMonth() !== m ? ' out' : '') + (fmt(d) === fmt(t0) ? ' today' : '') + (fmt(monday(d)) === fmt(ws) ? ' week' : '');
+            const cls = 'cday' + (d.getMonth() !== m ? ' out' : '') + (fmt(d) === fmt(t0) ? ' today' : '') + (fmt(weekStart(d)) === fmt(ws) ? ' week' : '');
             return (
               <button key={fmt(d)} className={cls} onClick={() => openWeek(d)} aria-label={`${longDate(d)}, ${se.label}, ${ok} messes pourvues sur ${sv.length}${fe.length ? ', ' + fe.join(', ') : ''}`}>
                 <i style={{ background: COLORS[se.color].hex }} />

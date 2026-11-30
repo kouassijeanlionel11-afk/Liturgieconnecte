@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ListChecks, CalendarDays, Users, BarChart3, Settings2, LoaderCircle } from 'lucide-react';
 import { useStore, startDemo, login, resume } from './lib/store.js';
-import { monday, today0 } from './lib/dates.js';
+import { weekStart, today0 } from './lib/dates.js';
 import { season, COLORS } from './lib/liturgy.js';
 import { EASE, SPRING } from './ui.jsx';
 import Week from './pages/Week.jsx';
@@ -64,7 +64,7 @@ export default function App() {
   const st = useStore();
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState(() => (TABS.some((t) => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'semaine'));
-  const [ws, setWs] = useState(() => monday(today0()));
+  const [ws, setWs] = useState(() => weekStart(today0()));
   useEffect(() => { resume().finally(() => setReady(true)); }, []);
   useEffect(() => {
     const on = () => { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h)) setTab(h); };
@@ -78,7 +78,7 @@ export default function App() {
 
   const page = {
     semaine: <Week ws={ws} setWs={setWs} />,
-    calendrier: <Calendar ws={ws} openWeek={(d) => { setWs(monday(d)); go('semaine'); }} />,
+    calendrier: <Calendar ws={ws} openWeek={(d) => { setWs(weekStart(d)); go('semaine'); }} />,
     servants: <Servants />,
     equite: <Equity />,
     reglages: <Settings />,
